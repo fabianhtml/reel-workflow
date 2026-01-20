@@ -1,105 +1,71 @@
 # Reel Workflow
 
-Workflow para convertir entrevistas en video a reels de <60 segundos con estructura HOOK-first.
+Herramientas para transcribir videos con timestamps palabra por palabra y generar cortes precisos con ffmpeg.
 
 ## Requisitos
 
 ```bash
-pip install stable-ts
-brew install ffmpeg  # o apt install ffmpeg
+# Transcripción (elegir una)
+brew install uv && uv tool install mlx-whisper  # Recomendado para Mac Apple Silicon
+# o
+pip install stable-ts                            # Alternativa CPU
+
+# Edición de video
+brew install ffmpeg
 ```
 
-## Estructura del Reel
+## Uso Rápido
 
-1. **HOOK** - La frase más impactante (de cualquier parte del video)
-2. **Descripción** - Qué hace el emprendimiento
-3. **Productos** - Variedades/ofertas específicas
-4. **Mensaje** - Experiencia, trayectoria, valores
-5. **CTA** - Llamada a la acción
-
-> **Importante**: NO incluir presentación personal (nombre + empresa va en GC visual separado)
-
-## Workflow Completo
-
-### 1. Transcribir
+### 1. Transcribir con timestamps por palabra
 
 ```bash
-python3 -m stable_whisper VIDEO.MOV --model turbo --language Spanish -o VIDEO.json
+mlx_whisper VIDEO.mov --model mlx-community/whisper-large-v3-turbo --language es --output-format json --word-timestamps True
 ```
 
-### 2. Convertir a JSON limpio
+### 2. Limpiar a JSON solo con palabras
 
 ```bash
-python3 extract_timestamps.py VIDEO.json VIDEO_clean.json
+python3 extract_timestamps.py VIDEO.json
 ```
 
-### 3. Analizar y seleccionar segmentos
+Genera `VIDEO_words.json`:
+```json
+[
+  {"word": "Hola", "start": 0.0, "end": 0.5},
+  {"word": "mundo", "start": 0.5, "end": 1.0}
+]
+```
 
-Leer `VIDEO_clean.json` y seleccionar:
-- **HOOK**: frase corta e impactante (puede estar al final)
-- Segmentos para: descripción, productos, mensaje, CTA
-- Total < 60s
-- Evitar muletillas: "Bueno", "Mira", "Ya", "Sí"
-
-### 4. Extraer segmentos (+0.2s buffer)
+### 3. Cortar segmentos con ffmpeg
 
 ```bash
-ffmpeg -y -ss [START] -i VIDEO.MOV -t [DURATION+0.2] -c:v libx264 -c:a aac -preset fast seg1.mp4
-ffmpeg -y -ss [START] -i VIDEO.MOV -t [DURATION+0.2] -c:v libx264 -c:a aac -preset fast seg2.mp4
-ffmpeg -y -ss [START] -i VIDEO.MOV -t [DURATION+0.2] -c:v libx264 -c:a aac -preset fast seg3.mp4
-ffmpeg -y -ss [START] -i VIDEO.MOV -t [DURATION+0.2] -c:v libx264 -c:a aac -preset fast seg4.mp4
+# Extraer segmento (con buffer -0.3s antes, +0.5s después)
+ffmpeg -y -ss [INICIO-0.3] -i VIDEO.mov -t [DURACION+0.8] -c:v libx264 -c:a aac -preset fast segmento.mp4
 ```
 
-### 5. Concatenar
+### 4. Concatenar segmentos
 
 ```bash
 cat > concat.txt << EOF
 file 'seg1.mp4'
 file 'seg2.mp4'
 file 'seg3.mp4'
-file 'seg4.mp4'
 EOF
 
-ffmpeg -y -f concat -safe 0 -i concat.txt -c copy VIDEO_REEL.mp4
+ffmpeg -y -f concat -safe 0 -i concat.txt -c copy VIDEO_FINAL.mp4
 ```
 
-### 6. Verificar duración
+## Documentación
 
-```bash
-ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 VIDEO_REEL.mp4
-```
+- **[workflow.md](workflow.md)** - Proceso técnico detallado paso a paso
 
-### 7. Limpiar temporales
+## Línea Editorial
 
-```bash
-rm -f seg*.mp4 concat.txt VIDEO.json VIDEO_clean.json
-```
+Este toolkit es agnóstico respecto al contenido. La selección de qué partes usar depende de tu línea editorial:
 
-## Tips para seleccionar HOOK
+- **Reels testimoniales**: Hook emotivo → Contexto → Acción → Cierre
+- **Tutoriales**: Intro → Pasos → Resultado
+- **Entrevistas**: Mejores frases → Orden narrativo
+- **Promocionales**: CTA → Beneficios → CTA
 
-- Números impactantes: "más de 300 tipos", "15 años"
-- Paradojas: "la cervecería pequeña más grande"
-- Producto único: "murta, el oro blanco"
-- Emoción: "todo su cariño y esfuerzo"
-- Diferenciador: "bebida fermentada más antigua del planeta"
-
-## Ejemplo
-
-**Video**: Cervecería artesanal (2 min)
-
-| Timestamp | Contenido | Uso |
-|-----------|-----------|-----|
-| 0:15 | "Hola soy Juan de Cervecería Sur" | ❌ No usar intro |
-| 0:45 | "llevamos 10 años perfeccionando" | ✅ HOOK |
-| 1:00 | "tenemos 4 variedades: IPA, Stout..." | ✅ Productos |
-| 1:30 | "los invitamos a probar" | ✅ CTA |
-
-**Resultado**: ~18s de reel efectivo
-
-## Archivos
-
-```
-VIDEO.MOV          # Original (conservar)
-VIDEO_REEL.mp4     # Reel final (conservar)
-*.json, seg*.mp4   # Temporales (eliminar)
-```
+El JSON con timestamps por palabra te permite cortar con precisión milimétrica para cualquier formato.

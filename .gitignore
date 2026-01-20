@@ -6,9 +6,9 @@
 *.wav
 *.m4a
 
-# Transcription files
-*_stable.json
-*_clean.json
+# Transcription files (generated)
+*.json
+!package.json
 *.srt
 *.vtt
 *.tsv
