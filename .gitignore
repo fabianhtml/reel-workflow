@@ -24,4 +24,8 @@ Thumbs.db
 # Python
 __pycache__/
 *.pyc
+.venv/
+*.egg-info/
+dist/
+.pytest_cache/
 .env

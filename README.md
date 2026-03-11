@@ -1,71 +1,119 @@
 # Reel Workflow
 
-Herramientas para transcribir videos con timestamps palabra por palabra y generar cortes precisos con ffmpeg.
+Open source toolkit for turning Whisper transcripts into a reusable multi-video workflow, with optional Codex skills versioned inside the repository.
 
-## Requisitos
+## License
 
-```bash
-# Transcripción (elegir una)
-brew install uv && uv tool install mlx-whisper  # Recomendado para Mac Apple Silicon
-# o
-pip install stable-ts                            # Alternativa CPU
+This project is released under the MIT license. See [LICENSE](LICENSE).
 
-# Edición de video
-brew install ffmpeg
-```
+## What is in the repo
 
-## Uso Rápido
+- Python package and CLI for transcript normalization
+- editorial profiles for different reel shapes
+- versioned Codex skills under `codex-skills/`
+- setup script for first-time local installation
+- tests and example `project.md`
 
-### 1. Transcribir con timestamps por palabra
+## Quickstart
 
-```bash
-mlx_whisper VIDEO.mov --model mlx-community/whisper-large-v3-turbo --language es --output-format json --word-timestamps True
-```
-
-### 2. Limpiar a JSON solo con palabras
+Clone the repository and run:
 
 ```bash
-python3 extract_timestamps.py VIDEO.json
+./scripts/setup.sh
 ```
 
-Genera `VIDEO_words.json`:
-```json
-[
-  {"word": "Hola", "start": 0.0, "end": 0.5},
-  {"word": "mundo", "start": 0.5, "end": 1.0}
-]
-```
+That setup does this:
 
-### 3. Cortar segmentos con ffmpeg
+- creates `.venv`
+- syncs the local environment with `uv sync`
+- installs the versioned Codex skills into your local Codex home
+
+By default the local skill destination is:
+
+- `$CODEX_HOME/skills` if `CODEX_HOME` is set
+- `~/.codex/skills` otherwise
+
+After setup, restart Codex so it detects the installed skills.
+
+## Optional setup flags
 
 ```bash
-# Extraer segmento (con buffer -0.3s antes, +0.5s después)
-ffmpeg -y -ss [INICIO-0.3] -i VIDEO.mov -t [DURACION+0.8] -c:v libx264 -c:a aac -preset fast segmento.mp4
+./scripts/setup.sh --transcriber stable-ts
+./scripts/setup.sh --transcriber mlx-whisper --install-ffmpeg
+./scripts/setup.sh --python 3.12
+./scripts/setup.sh --skip-skills
 ```
 
-### 4. Concatenar segmentos
+Notes:
+
+- `stable-ts` is installed inside the uv-managed `.venv`
+- `mlx-whisper` is installed with `uv` when available
+- `ffmpeg` is required for final cuts and can be auto-installed on macOS when Homebrew is available
+
+## Portable Codex skills
+
+The repository includes these portable skills:
+
+- `init-reel-project`
+- `run-reel-project`
+
+They are versioned in [codex-skills](codex-skills/README.md) and can be installed manually with:
 
 ```bash
-cat > concat.txt << EOF
-file 'seg1.mp4'
-file 'seg2.mp4'
-file 'seg3.mp4'
-EOF
-
-ffmpeg -y -f concat -safe 0 -i concat.txt -c copy VIDEO_FINAL.mp4
+uv run python scripts/install_codex_skills.py
 ```
 
-## Documentación
+So yes: with this repository layout and setup flow, the skills can be installed locally for each user from the repo itself.
 
-- **[workflow.md](workflow.md)** - Proceso técnico detallado paso a paso
+## Core CLI
 
-## Línea Editorial
+Normalize a transcript:
 
-Este toolkit es agnóstico respecto al contenido. La selección de qué partes usar depende de tu línea editorial:
+```bash
+uv run reel-workflow normalize VIDEO.json --profile testimonial
+```
 
-- **Reels testimoniales**: Hook emotivo → Contexto → Acción → Cierre
-- **Tutoriales**: Intro → Pasos → Resultado
-- **Entrevistas**: Mejores frases → Orden narrativo
-- **Promocionales**: CTA → Beneficios → CTA
+Inspect blocks:
 
-El JSON con timestamps por palabra te permite cortar con precisión milimétrica para cualquier formato.
+```bash
+uv run reel-workflow inspect VIDEO_manifest.json --view chunks
+```
+
+Generate a blueprint:
+
+```bash
+uv run reel-workflow blueprint testimonial --title "Video 01"
+```
+
+Legacy flat word export still works:
+
+```bash
+uv run python extract_timestamps.py VIDEO.json
+```
+
+## Project contract
+
+The recommended workflow is to keep project intent in Markdown and execution in the CLI.
+
+See:
+
+- example project contract: [examples/project.example.md](examples/project.example.md)
+- detailed workflow: [workflow.md](workflow.md)
+
+## Repository layout
+
+```text
+codex-skills/
+examples/
+scripts/
+src/reel_workflow/
+tests/
+extract_timestamps.py
+workflow.md
+```
+
+## Development
+
+```bash
+uv run python -m unittest discover -s tests
+```

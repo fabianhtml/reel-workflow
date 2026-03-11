@@ -1,0 +1,54 @@
+id = "promotional"
+name = "Promotional"
+description = "Perfil corto orientado a oferta, beneficios y llamada a la acción."
+target_seconds_min = 15
+target_seconds_max = 45
+style_notes = [
+  "La claridad comercial importa más que la cronología.",
+  "Un beneficio concreto funciona mejor que una descripción genérica.",
+  "Repite el CTA solo si suma urgencia o claridad.",
+]
+
+[[sections]]
+id = "hook"
+label = "Hook"
+goal = "Plantear una necesidad, promesa o resultado inmediato."
+target_seconds_min = 2
+target_seconds_max = 6
+selection_hints = [
+  "Abre con un beneficio específico o una pregunta concreta.",
+  "Evita presentaciones personales largas.",
+]
+
+[[sections]]
+id = "proof"
+label = "Proof"
+goal = "Mostrar evidencia breve: producto, diferenciador o resultado."
+target_seconds_min = 5
+target_seconds_max = 15
+selection_hints = [
+  "Usa una frase que explique por qué esto es distinto.",
+  "Si hay números o casos, privilegia uno solo y claro.",
+]
+
+[[sections]]
+id = "benefits"
+label = "Benefits"
+goal = "Resumir 1 a 3 beneficios concretos."
+target_seconds_min = 4
+target_seconds_max = 15
+selection_hints = [
+  "Evita listas largas que saturen el reel.",
+  "Prefiere beneficios observables sobre claims abstractos.",
+]
+
+[[sections]]
+id = "cta"
+label = "CTA"
+goal = "Cerrar con una acción clara para el espectador."
+target_seconds_min = 2
+target_seconds_max = 6
+selection_hints = [
+  "Puede ser comprar, visitar, escribir o seguir.",
+  "Mantén una sola acción principal.",
+]

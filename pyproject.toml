@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reel-workflow"
+version = "0.1.0"
+description = "Toolkit escalable para normalizar transcripciones Whisper y preparar reels con perfiles editoriales."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [
+  { name = "Fabian" }
+]
+dependencies = []
+
+[project.scripts]
+reel-workflow = "reel_workflow.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+reel_workflow = ["profiles/*.toml"]

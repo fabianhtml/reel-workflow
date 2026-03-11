@@ -1,0 +1,4 @@
+interface:
+  display_name: "Run Reel Project"
+  short_description: "Execute the reel-workflow process from project.md"
+  default_prompt: "Read project.md, map the editorial plan, and run the reel-workflow steps needed for the project."

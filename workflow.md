@@ -1,12 +1,43 @@
-# Workflow Técnico
+# Workflow Tecnico
 
-Proceso detallado para transcribir videos y generar cortes precisos.
+Proceso actualizado para trabajar con multiples casos editoriales sin perder precision de corte.
 
 ---
 
-## 1. Transcripción
+## 0. Setup inicial
 
-### MLX Whisper (Recomendado - Mac Apple Silicon)
+```bash
+./scripts/setup.sh
+```
+
+Si quieres tambien soporte local para transcripcion:
+
+```bash
+./scripts/setup.sh --transcriber stable-ts
+# o
+./scripts/setup.sh --transcriber mlx-whisper --install-ffmpeg
+./scripts/setup.sh --python 3.12
+```
+
+El setup instala el paquete Python y, salvo que uses `--skip-skills`, tambien instala las skills locales de Codex desde este mismo repo.
+Despues de eso, usa `uv run ...` para los comandos del proyecto.
+
+---
+
+## 1. Contrato del proyecto
+
+La forma portable de trabajar con multiples proyectos es usar un `project.md` como contrato.
+
+Puedes:
+
+- crear uno manualmente tomando [examples/project.example.md](examples/project.example.md)
+- o usar la skill `init-reel-project` despues de instalar las skills locales
+
+---
+
+## 2. Transcripcion
+
+### MLX Whisper
 
 ```bash
 mlx_whisper VIDEO.mov \
@@ -16,141 +47,168 @@ mlx_whisper VIDEO.mov \
   --word-timestamps True
 ```
 
-**Velocidad aproximada**: 2-3x tiempo real (video de 5 min ≈ 2 min de proceso)
-
-### Stable Whisper (Alternativa CPU)
+### Stable Whisper
 
 ```bash
-python3 -m stable_whisper VIDEO.mov \
+uv run python -m stable_whisper VIDEO.mov \
   --model turbo \
   --language Spanish \
+  --word_timestamps True \
   -o VIDEO.json
 ```
 
-**Nota**: Agregar `--word-timestamps` si se requiere precisión por palabra.
+Si no activas timestamps por palabra, el proyecto ahora falla explícitamente en la normalización.
 
 ---
 
-## 2. Estructura del JSON de Whisper
+## 3. Normalizacion
 
-El JSON generado contiene metadata innecesaria para edición:
+Convierte el JSON crudo de Whisper en un manifest reusable:
+
+```bash
+uv run reel-workflow normalize VIDEO.json --profile interview
+```
+
+Salida por defecto: `VIDEO_manifest.json`
+
+Estructura principal:
 
 ```json
 {
-  "text": "Texto completo...",
-  "segments": [
-    {
-      "id": 0,
-      "start": 0.0,
-      "end": 2.5,
-      "text": "Hola mundo",
-      "tokens": [50383, 18840],
-      "temperature": 0,
-      "avg_logprob": -0.17,
-      "compression_ratio": 1.5,
-      "no_speech_prob": 0.0001,
-      "words": [
-        {"word": "Hola", "start": 0.0, "end": 0.5, "probability": 0.99},
-        {"word": "mundo", "start": 0.5, "end": 1.0, "probability": 0.98}
-      ]
-    }
-  ]
+  "schema_version": 1,
+  "source_path": "VIDEO.json",
+  "editorial_profile": "interview",
+  "duration": 42.6,
+  "words": [],
+  "segments": [],
+  "chunks": []
 }
 ```
 
+### Qué resuelve el manifest
+
+- conserva `segments` para no perder bloques originales,
+- conserva `words` para cortes precisos,
+- genera `chunks` para revisión editorial legible,
+- evita que una última frase sin puntuación se pierda.
+
 ---
 
-## 3. Limpieza del JSON
+## 4. Inspeccion editorial
 
-### Usando el script incluido
+### Resumen
 
 ```bash
-python3 extract_timestamps.py VIDEO.json
+uv run reel-workflow inspect VIDEO_manifest.json --view summary
 ```
 
-Genera `VIDEO_words.json` con solo lo necesario:
+### Bloques sugeridos para revision
+
+```bash
+uv run reel-workflow inspect VIDEO_manifest.json --view chunks
+```
+
+Ejemplo de salida:
+
+```text
+[00]    0.00s ->    1.20s [punctuation] Hola mundo.
+[01]    1.20s ->    2.30s [segment_end] Ultima frase
+```
+
+### Segmentos originales
+
+```bash
+uv run reel-workflow inspect VIDEO_manifest.json --view segments
+```
+
+### Palabras
+
+```bash
+uv run reel-workflow inspect VIDEO_manifest.json --view words --limit 20
+```
+
+---
+
+## 5. Perfiles editoriales
+
+Lista perfiles disponibles:
+
+```bash
+uv run reel-workflow profiles list
+```
+
+Ver uno en detalle:
+
+```bash
+uv run reel-workflow profiles show testimonial
+```
+
+Cada perfil define:
+
+- duración objetivo,
+- secciones,
+- propósito de cada sección,
+- hints de selección.
+
+Eso evita dejar la lógica editorial solo en el README.
+
+---
+
+## 6. Blueprints de trabajo
+
+Genera una plantilla para llenar con chunks seleccionados:
+
+```bash
+uv run reel-workflow blueprint testimonial --title "Caso cliente A"
+```
+
+Salida por defecto: `testimonial_blueprint.json`
+
+Uso típico:
+
+1. Normalizas el transcript.
+2. Inspeccionas `chunks`.
+3. Generas el blueprint del perfil.
+4. Seleccionas manualmente qué chunks van en cada sección.
+5. Recién ahí haces el corte con ffmpeg.
+
+---
+
+## 7. Exportacion plana compatible
+
+Si todavía necesitas el JSON antiguo solo con palabras:
+
+```bash
+uv run python extract_timestamps.py VIDEO.json
+```
+
+Salida:
 
 ```json
 [
-  {"word": "Hola", "start": 0.0, "end": 0.5},
-  {"word": "mundo", "start": 0.5, "end": 1.0}
+  { "word": "Hola", "start": 0.0, "end": 0.5 },
+  { "word": "mundo.", "start": 0.5, "end": 1.2 }
 ]
 ```
 
-### Script manual (una línea)
-
-```bash
-python3 -c "
-import json
-with open('VIDEO.json') as f: data = json.load(f)
-words = [{'word': w['word'].strip(), 'start': w['start'], 'end': w['end']}
-         for seg in data['segments'] for w in seg.get('words', [])]
-json.dump(words, open('VIDEO_words.json', 'w'), ensure_ascii=False, indent=2)
-print(f'{len(words)} palabras extraídas')
-"
-```
-
 ---
 
-## 4. Análisis del contenido
+## 8. Corte con ffmpeg
 
-Con el JSON limpio, identificar las frases a usar según tu línea editorial.
-
-### Ejemplo: Ver transcripción formateada
-
-```bash
-python3 -c "
-import json
-with open('VIDEO_words.json') as f: words = json.load(f)
-line = []
-for w in words:
-    line.append(w['word'])
-    if w['word'].endswith(('.', '?', '!')):
-        print(f\"{line[0]}... | {words[words.index(w)-len(line)+1]['start']:.1f}s - {w['end']:.1f}s\")
-        line = []
-"
-```
-
----
-
-## 5. Extracción de segmentos con ffmpeg
-
-### Fórmula de buffer
-
-Para evitar cortar palabras:
-- **Inicio**: timestamp - 0.3s
-- **Duración**: (end - start) + 0.8s
-
-### Comando base
+El proyecto sigue siendo agnóstico al corte final. La fórmula base se mantiene:
 
 ```bash
 ffmpeg -y \
-  -ss [INICIO] \
+  -ss [INICIO-0.3] \
   -i VIDEO.mov \
-  -t [DURACION] \
+  -t [DURACION+0.8] \
   -c:v libx264 \
   -c:a aac \
   -preset fast \
   segmento.mp4
 ```
 
-### Ejemplo práctico
-
-Si quieres extraer desde 19.58s hasta 22.82s:
-
-```bash
-# Cálculo:
-# Inicio: 19.58 - 0.3 = 19.28
-# Duración: (22.82 - 19.58) + 0.8 = 4.04
-
-ffmpeg -y -ss 19.28 -i VIDEO.mov -t 4.04 -c:v libx264 -c:a aac -preset fast seg1.mp4
-```
-
----
-
-## 6. Concatenación
-
-### Crear archivo de lista
+Luego concatenas los segmentos elegidos:
 
 ```bash
 cat > concat.txt << EOF
@@ -158,72 +216,22 @@ file 'seg1.mp4'
 file 'seg2.mp4'
 file 'seg3.mp4'
 EOF
-```
 
-### Concatenar sin re-encoding
-
-```bash
 ffmpeg -y -f concat -safe 0 -i concat.txt -c copy VIDEO_FINAL.mp4
 ```
 
 ---
 
-## 7. Verificación
-
-### Duración del resultado
+## 9. Verificacion
 
 ```bash
-ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 VIDEO_FINAL.mp4
+uv run python -m unittest discover -s tests
+uv run reel-workflow profiles list
+uv run python scripts/install_codex_skills.py --list
 ```
 
-### Información completa
+Si quieres ejecutar el entrypoint directamente, tambien:
 
 ```bash
-ffprobe -v quiet -print_format json -show_format -show_streams VIDEO_FINAL.mp4
-```
-
----
-
-## 8. Limpieza
-
-```bash
-rm -f seg*.mp4 concat.txt VIDEO.json
-# Conservar: VIDEO_words.json (referencia), VIDEO_FINAL.mp4 (resultado)
-```
-
----
-
-## Comparativa de herramientas de transcripción
-
-| Herramienta | Velocidad | Calidad español | Word timestamps |
-|-------------|-----------|-----------------|-----------------|
-| MLX Whisper Turbo | ~7x | Buena | Sí |
-| Stable Whisper Turbo | ~2x | Buena | Sí |
-| Stable Whisper Medium | ~1.6x | Mejor puntuación | Sí |
-
----
-
-## Troubleshooting
-
-### Palabras cortadas
-
-Aumentar el buffer:
-```bash
-# En vez de -0.3/+0.5, usar -0.5/+0.7
-ffmpeg -y -ss [INICIO-0.5] -i VIDEO.mov -t [DURACION+1.2] ...
-```
-
-### Audio desincronizado después de concatenar
-
-Re-encodear en vez de copy:
-```bash
-ffmpeg -y -f concat -safe 0 -i concat.txt -c:v libx264 -c:a aac VIDEO_FINAL.mp4
-```
-
-### JSON muy grande para leer
-
-Usar el script de extracción o:
-```bash
-python3 -c "import json; print(len(json.load(open('VIDEO.json'))['segments']))"
-# Ver cantidad de segmentos
+uv run reel-workflow profiles list
 ```

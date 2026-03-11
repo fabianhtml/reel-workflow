@@ -1,0 +1,54 @@
+id = "testimonial"
+name = "Testimonial"
+description = "Perfil emocional para historias de cambio, validación o experiencia."
+target_seconds_min = 25
+target_seconds_max = 60
+style_notes = [
+  "La credibilidad de la voz importa más que la perfección verbal.",
+  "Busca progresión emocional: antes, cambio, después.",
+  "No sobrecargues el corte con demasiado contexto institucional.",
+]
+
+[[sections]]
+id = "hook"
+label = "Hook"
+goal = "Empezar con una emoción, dolor o resultado fuerte."
+target_seconds_min = 3
+target_seconds_max = 7
+selection_hints = [
+  "Sirven frases de contraste: antes versus después.",
+  "Si el mejor hook aparece tarde, muévelo al inicio del reel.",
+]
+
+[[sections]]
+id = "context"
+label = "Context"
+goal = "Ubicar la situación inicial con el mínimo necesario."
+target_seconds_min = 4
+target_seconds_max = 10
+selection_hints = [
+  "Explica quién habla o qué problema enfrentaba sin convertirlo en CV.",
+  "Recorta nombres propios si no aportan a la historia.",
+]
+
+[[sections]]
+id = "transformation"
+label = "Transformation"
+goal = "Mostrar el cambio, aprendizaje o resultado principal."
+target_seconds_min = 8
+target_seconds_max = 25
+selection_hints = [
+  "Elige la frase que mejor explique el valor del cambio.",
+  "Si el relato es largo, usa solo una secuencia causal nítida.",
+]
+
+[[sections]]
+id = "closing"
+label = "Closing"
+goal = "Cerrar con una emoción, conclusión o invitación breve."
+target_seconds_min = 3
+target_seconds_max = 8
+selection_hints = [
+  "Un cierre emocional funciona mejor que repetir datos.",
+  "Si existe una llamada a la acción, que suene natural en la voz.",
+]

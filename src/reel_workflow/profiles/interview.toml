@@ -1,0 +1,54 @@
+id = "interview"
+name = "Interview Highlights"
+description = "Orden narrativo flexible para entrevistas, podcasts o testimonios largos."
+target_seconds_min = 30
+target_seconds_max = 75
+style_notes = [
+  "Prioriza frases autocontenidas que funcionen fuera de contexto.",
+  "Evita repeticiones y muletillas antes de pensar en B-roll o subtítulos.",
+  "Mantén una progresión clara: idea, desarrollo y remate.",
+]
+
+[[sections]]
+id = "hook"
+label = "Hook"
+goal = "Abrir con la frase más fuerte o más sorprendente."
+target_seconds_min = 3
+target_seconds_max = 8
+selection_hints = [
+  "Busca una afirmación con tensión, sorpresa o promesa.",
+  "Debe entenderse incluso si el espectador no conoce al entrevistado.",
+]
+
+[[sections]]
+id = "context"
+label = "Context"
+goal = "Dar solo el contexto mínimo para entender el hook."
+target_seconds_min = 5
+target_seconds_max = 12
+selection_hints = [
+  "Prioriza qué pasó, por qué importa o desde dónde habla la persona.",
+  "Recorta biografías largas y rodeos.",
+]
+
+[[sections]]
+id = "development"
+label = "Development"
+goal = "Profundizar en la idea central con 1 o 2 bloques fuertes."
+target_seconds_min = 10
+target_seconds_max = 35
+selection_hints = [
+  "Mantén continuidad lógica entre frases.",
+  "Si hay datos o ejemplos, usa solo los que empujen la historia.",
+]
+
+[[sections]]
+id = "closing"
+label = "Closing"
+goal = "Cerrar con una idea memorable, reflexión o CTA."
+target_seconds_min = 4
+target_seconds_max = 12
+selection_hints = [
+  "El cierre debe dejar una sensación de conclusión real.",
+  "Si no hay CTA explícita, usa una frase que resuma la tesis.",
+]

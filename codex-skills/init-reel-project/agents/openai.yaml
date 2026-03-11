@@ -1,0 +1,4 @@
+interface:
+  display_name: "Init Reel Project"
+  short_description: "Start a new multi-video project and generate project.md"
+  default_prompt: "Start a new reel project, ask the key intake questions, and generate a portable project.md contract."

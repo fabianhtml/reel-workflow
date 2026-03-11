@@ -1,0 +1,54 @@
+id = "tutorial"
+name = "Tutorial"
+description = "Perfil didáctico para explicar pasos, método y resultado."
+target_seconds_min = 20
+target_seconds_max = 75
+style_notes = [
+  "La estructura manda: promesa, pasos, resultado.",
+  "Quita toda frase que no ayude a ejecutar o entender.",
+  "Si el tema es técnico, simplifica antes de acortar.",
+]
+
+[[sections]]
+id = "promise"
+label = "Promise"
+goal = "Explicar qué aprenderá o resolverá la persona."
+target_seconds_min = 2
+target_seconds_max = 6
+selection_hints = [
+  "Debe dejar claro el resultado del tutorial.",
+  "Evita presentaciones largas antes de la promesa.",
+]
+
+[[sections]]
+id = "setup"
+label = "Setup"
+goal = "Dar el contexto mínimo o prerequisito necesario."
+target_seconds_min = 3
+target_seconds_max = 10
+selection_hints = [
+  "Incluye solo lo necesario para entender los pasos.",
+  "Si no hay prerequisito real, esta sección puede ser mínima.",
+]
+
+[[sections]]
+id = "steps"
+label = "Steps"
+goal = "Cubrir la secuencia principal de acciones o decisiones."
+target_seconds_min = 8
+target_seconds_max = 40
+selection_hints = [
+  "Agrupa ideas que dependan unas de otras.",
+  "Recorta ejemplos secundarios si frenan el ritmo.",
+]
+
+[[sections]]
+id = "result"
+label = "Result"
+goal = "Mostrar el resultado esperado y una recomendación final."
+target_seconds_min = 3
+target_seconds_max = 10
+selection_hints = [
+  "Sirve una frase que cierre el proceso con claridad.",
+  "Puede terminar con consejo, error común o siguiente paso.",
+]
